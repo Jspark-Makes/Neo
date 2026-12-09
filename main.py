@@ -29,16 +29,15 @@ for _stream in ("stdout", "stderr"):
     except Exception:
         pass          # pythonw / redirected pipes / anything exotic — never fatal
 
-# ── Nuclear: force CREATE_NO_WINDOW on EVERY subprocess call on Windows ───────
-# This patches Popen itself, so no per-file flag is needed anywhere.
+# Keep system commands from flashing terminal windows over the desktop.
 if _platform.system() == "Windows":
     _OrigPopen = _subprocess.Popen
 
     class _Popen(_OrigPopen):
         def __init__(self, args, **kw):
             kw["creationflags"] = kw.get("creationflags", 0) | _subprocess.CREATE_NO_WINDOW
-            kw.pop("startupinfo", None)   # drop any stale/shared STARTUPINFO
-            super().__init__(args, **                       kw)
+            kw.pop("startupinfo", None)
+            super().__init__(args, **kw)
 
     _subprocess.Popen = _Popen
 
@@ -56,28 +55,33 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-# sounddevice is NOT imported here. It was imported and never used in this
-# module (verified: the only occurrence of `sd` was the import line), and it
-# costs ~430 ms of startup - the single largest remaining item after the action
-# modules were deferred. The audio pipeline imports it where it is needed.
-import numpy as np
+# Used by the Windows installer to register startup before the normal app UI
+# opens. Keep this ahead of the heavyweight AI/UI imports so setup stays quick.
+if __name__ == "__main__" and "--enable-autostart" in _sys.argv:
+    from core import autostart as _autostart_setup
+    from memory.config_manager import _patch_config as _patch_app_config
+
+    _startup_result = _autostart_setup.set_enabled(True)
+    if _startup_result.ok and _startup_result.enabled:
+        _patch_app_config(autostart_enabled=True)
+    else:
+        _sys.stderr.write(_startup_result.message + "\n")
+        raise SystemExit(1)
+    raise SystemExit(0)
+
+# NumPy is loaded by the noise gate when the assistant runtime starts; this
+# module's former standalone waveform helper was unused.
 # google-genai is NOT imported here. A cold `from google.genai import types` costs
 # ~1.25 s and used to run at module scope, i.e. BEFORE JarvisUI was constructed --
 # so the SDK delayed the window appearing. It is now warmed on a background
 # thread at the top of main() (see _warm_genai) so the cost overlaps with UI
 # construction, and resolved on first use via the module __getattr__ at the
 # bottom of this file.
-# NEXUS: the old PyQt6 HUD (ui.py) is replaced by the PySide6 Nexus shell.
-# `NexusUI` keeps the exact facade main.py already talks to (on_text_command,
-# write_log, set_state, show_panel, ...), so nothing below line 66 changes.
-#
-# Imported LAZILY. `from jarvis.ui.nexus import NexusUI` pulls in the whole Qt
-# shell - window, island, panels, service - which measured 430 ms of pure import
-# before a single line of main() ran. NexusUI is only constructed inside main(),
-# so the import belongs there.
-def _nexus_ui():
-    from jarvis.ui.nexus import NexusUI
-    return NexusUI
+# Import the sole desktop interface lazily so the AI/audio runtime can start
+# its warm-up before Qt and WebEngine are loaded.
+def _dynamicbar_ui():
+    from jarvis.ui.dynamicbar import DynamicBarUI
+    return DynamicBarUI
 from memory.memory_manager import (
     load_memory, update_memory, format_memory_for_prompt,
     save_session_summary, pop_last_session,
@@ -203,7 +207,6 @@ from core                      import audio_devices
 from core                      import permissions as tool_permissions
 from core                      import tool_cache
 from core.exit_intent import is_goodbye_request
-from core                      import noise_gate
 from core                      import version as app_version
 from core                      import app_logging
 from core.exceptions           import ConfigError
@@ -309,28 +312,6 @@ CHANNELS            = 1
 SEND_SAMPLE_RATE    = 16000
 RECEIVE_SAMPLE_RATE = 24000
 CHUNK_SIZE          = 1024
-
-# RMS below which 16-bit PCM is treated as room silence; above _LEVEL_FULL it
-# reads as a full-height waveform. Tuned so ordinary speech lands mid-range and
-# the bars still move for a quiet talker — language- and device-independent.
-_LEVEL_FLOOR = 60.0
-_LEVEL_FULL  = 2600.0
-
-
-def _pcm_level(samples) -> float:
-    """Map a block of int16 PCM samples to a 0.0–1.0 loudness level for the HUD
-    waveform. Returns 0.0 on empty/invalid input so it can never raise."""
-    try:
-        x = np.asarray(samples, dtype=np.float32)
-        if x.size == 0:
-            return 0.0
-        rms = float(np.sqrt(np.mean(x * x)))
-    except Exception:
-        return 0.0
-    if rms <= _LEVEL_FLOOR:
-        return 0.0
-    return min(1.0, (rms - _LEVEL_FLOOR) / (_LEVEL_FULL - _LEVEL_FLOOR))
-
 
 def _get_api_key() -> str:
     """Return the configured Gemini API key.
@@ -477,6 +458,15 @@ class JarvisLive:
             core_tool_names=_core_names,
             logger=lambda msg: (print(f"[Plugins] {msg}"), self.ui.write_log(f"SYS: {msg}")),
         )
+        # Manual chat uses the same declared tools and guarded dispatcher as
+        # voice; it never runs model-supplied shell commands directly.
+        desktop_api = getattr(getattr(self.ui, "_win", None), "api", None)
+        desktop_chat = getattr(desktop_api, "chat", None)
+        if desktop_chat is not None:
+            desktop_chat.configure_tools(
+                lambda: list(TOOL_DECLARATIONS) + self._plugin_registry.get_tool_declarations(),
+                self._execute_chat_tool,
+            )
         self.ui.get_plugins = self._plugin_registry.list_for_ui
         self.ui.request_say = self.plugin_say   # plugins: mid-task speech channel
         app_logging.event("plugins_loaded", count=len(self._plugin_registry.list_for_ui()))
@@ -511,6 +501,7 @@ class JarvisLive:
             # 🎙️ Background-noise suppression. Loaded here so the settings are
             # live for any audio device the session opens, and reapplied on
             # device change below.
+            from core import noise_gate
             noise_gate.configure(
                 enabled=get_noise_gate_enabled(),
                 aggressiveness=get_noise_gate_level(),
@@ -994,6 +985,10 @@ class JarvisLive:
         replay, and queueing something the fallback already answered would fire
         the same command twice.
         """
+        if self._cloud_is_online():
+            # Keep Ollama voice fallback for genuine offline periods. A cloud
+            # API error while the network is up should not silently switch modes.
+            return False
         try:
             from core import local_fallback
         except Exception:
@@ -1034,6 +1029,16 @@ class JarvisLive:
         threading.Thread(target=_worker, daemon=True, name="local-fallback").start()
         # The check and any Ollama startup happen off the UI/audio thread.
         return True
+
+    def _cloud_is_online(self) -> bool:
+        """Use the shared, credential-free connectivity monitor; fail closed."""
+        try:
+            monitor = self.ui._win.api.chat._monitor
+            return bool(monitor.online())
+        except Exception:
+            # If connectivity is unknown, do not activate the offline model.
+            return True
+
     def _replay_pending_text(self) -> None:
         """Re-send a command that arrived while Live was down, once it is back.
 
@@ -1350,6 +1355,20 @@ class JarvisLive:
         from core.tools_dispatch import execute_tool
         return await execute_tool(self, fc)
 
+    def _execute_chat_tool(self, name: str, args: dict) -> str:
+        """Run a manual-chat tool through the normal permission and confirm gates."""
+        if self._loop is None or not self._loop.is_running():
+            return "The assistant is not ready to run tools; nothing was done."
+        from types import SimpleNamespace
+        call = SimpleNamespace(id=f"manual-{time.time_ns()}", name=name, args=args)
+        try:
+            response = asyncio.run_coroutine_threadsafe(
+                self._execute_tool(call), self._loop).result(timeout=300)
+            data = getattr(response, "response", {})
+            return str(data.get("result") or "Done.") if isinstance(data, dict) else str(data)
+        except Exception as exc:
+            return f"{name} could not complete: {exc}"
+
     async def _execute_tool_confirmed(self, fc) -> str:
         """Run a confirm-gated tool's work once the user pressed CONFIRM.
 
@@ -1411,18 +1430,18 @@ class JarvisLive:
                 view = str(args.get("view") or "").strip().lower()
                 if view in {"floating", "float", "floating ui", "floating console", "companion", "mini jarvis", "mini window", "floating window"}:
                     if getattr(self.ui, "_floating", None) is None:
-                        return "The floating JARVIS companion is unavailable in this session."
+                        return "The NEO Dynamic Bar is unavailable in this session."
                     self.ui.open_floating()
                     floating = getattr(self.ui, "_floating", None)
                     shown = bool(getattr(floating, "visible", False))
-                    return ("Dynamic Island shown — drag it anywhere, click it to chat, Win+J hides it."
-                            if shown else "Dynamic Island hidden — press Win+J to summon it.")
+                    return ("NEO Dynamic Bar is visible. Drag it to move, click to expand, or use Hide to tray."
+                            if shown else "NEO Dynamic Bar is hidden. Restore it from the tray icon.")
                 if view in {"gesture", "gestures", "hand gesture", "hand gestures", "gesture mode"}:
                     island = getattr(self.ui, "_floating", None)
                     if island is None:
                         return "The hand-gesture panel is unavailable in this session."
                     island.open_panel("gestures")
-                    return "Opened hand gestures. Use its button to enable the camera; Neo asks before turning it on."
+                    return "Opened hand gestures. Turn on the camera from the Gestures tab when you are ready."
                 ALIASES = {
                     "system status": "monitor", "status": "monitor", "monitor": "monitor",
                     "earthquake": "quakes", "earthquakes": "quakes",
@@ -1488,10 +1507,12 @@ class JarvisLive:
                 plans = diagnosis.diagnose(rep)
                 critical = [p for p in plans if p.finding.severity == "critical"]
                 high = [p for p in plans if p.finding.severity == "high"]
+                medium = [p for p in plans if p.finding.severity == "medium"]
+                advisory = [p for p in plans if p.finding.severity == "low"]
                 lines = [
                     f"Scanned {rep.files_scanned} files, {rep.total_lines:,} lines.",
-                    f"Critical: {len(critical)}   High: {len(high)}   "
-                    f"Total findings: {len(rep.findings)}",
+                    f"Critical errors: {len(critical)}   High: {len(high)}   "
+                    f"Medium: {len(medium)}   Advisory notes: {len(advisory)}",
                 ]
                 if any(p.strategy == "auto_safe" for p in plans):
                     lines.append(
@@ -2313,20 +2334,18 @@ class JarvisLive:
                     self.ui.write_log(f"ERR: {e}")
                     self.ui.set_state("SLEEPING")
                     self.ui.prompt_reconfig()
-                    while not self.ui._win._ready:
-                        await asyncio.sleep(1)
-                    print("[JARVIS] Key configured — connecting...")
-                    self._conn_backoff = 3
+                    # `_ready` describes the web page, not key entry. Polling it
+                    # here skipped the wait and made a missing key spin forever.
+                    self._conn_backoff = 10
+                    await asyncio.sleep(self._conn_backoff)
                     continue
                 # Invalid API key — stop hammering the API, prompt re-configuration
                 if _is_invalid_api_key(e):
                     self.ui.write_log("ERR: API key invalid — please re-enter your key.")
                     self.ui.set_state("SLEEPING")
                     self.ui.prompt_reconfig()
-                    while not self.ui._win._ready:
-                        await asyncio.sleep(1)
-                    print("[JARVIS] New API key saved — reconnecting...")
-                    self._conn_backoff = 3  # FIX: persist the reconnect delay on the instance instead of a discarded local.
+                    self._conn_backoff = 10
+                    await asyncio.sleep(self._conn_backoff)
                     continue
 
                 # A dropped Live session — the APIError's 1011/1006, however the
@@ -2391,16 +2410,26 @@ class JarvisLive:
             print(f"[JARVIS] Reconnecting in {delay}s...")
             await asyncio.sleep(delay)
 
+def _configure_webengine_compatibility() -> None:
+    """Use the Windows WebEngine compatibility mode approved for this build.
+
+    This disables Chromium renderer isolation. Keep it Windows-only; network
+    access from the bundled local UI remains disabled in DynamicBarWindow.
+    """
+    if _platform.system() == "Windows":
+        _os.environ["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
+
+
 def main():
     from core.selfcheck.monitor import install as install_error_monitor
     install_error_monitor()
     app_logging.event("app_start", pid=_os.getpid())
-    # Kick the google-genai import off on a worker thread BEFORE the window is
-    # built. The ~1.25 s SDK load then overlaps JarvisUI's own construction
-    # instead of delaying the first frame, and by the time the Live session
-    # asks for genai.Client it is already resident.
+    app_logging.event("ui_starting")
+    _configure_webengine_compatibility()
+    # Start the optional cloud SDK warm-up while the UI is being constructed.
     _warm_genai()
-    ui = _nexus_ui()("face.png")       # NexusUI; the arg is accepted and ignored
+    ui = _dynamicbar_ui()("face.png")  # argument retained for facade compatibility
+    app_logging.event("ui_initialized")
 
     def runner():
         try:

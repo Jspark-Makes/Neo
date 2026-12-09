@@ -25,3 +25,8 @@
 - Computer Use can operate the live desktop. Risky actions request approval;
   screenshots stay local and the preview capture is user initiated. This is
   separate from the code sandbox and does not confine desktop side effects.
+- Windows builds set `QTWEBENGINE_DISABLE_SANDBOX=1` because the embedded Qt
+  renderer exits during startup under the current Windows environment when its
+  Chromium sandbox is enabled. This reduces isolation if a renderer is
+  compromised. The Dynamic Bar loads bundled local pages and blocks remote URL
+  access; do not enable arbitrary remote pages in this WebEngine view.

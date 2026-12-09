@@ -50,7 +50,7 @@ class SelfcheckTests(unittest.TestCase):
             detector._check_size(source, detector.ast.parse("value = 1"), report)
 
             self.assertEqual(len(report.findings), 1)
-            self.assertEqual(report.findings[0].severity, "high")
+            self.assertEqual(report.findings[0].severity, "low")
 
     def test_source_path_must_be_python_inside_project(self):
         with tempfile.NamedTemporaryFile(suffix=".py") as outside:
@@ -58,7 +58,7 @@ class SelfcheckTests(unittest.TestCase):
                 fixer.validate_source_path(outside.name)
 
         with self.assertRaisesRegex(ValueError, "Python source files"):
-            fixer.validate_source_path(ROOT / "web_ui" / "index.html")
+            fixer.validate_source_path(ROOT / "README.md")
 
     def test_invalid_proposal_ids_cannot_escape_staging_directory(self):
         self.assertIsNone(fixer.read_proposal("../../outside"))

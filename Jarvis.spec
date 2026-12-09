@@ -62,9 +62,10 @@ for package in ("jarvis", "core", "intelligence", "plugins", "jarvis_core", "act
         pass
 
 datas += [
-    (str(root / "jarvis" / "ui" / "nexus"), "jarvis/ui/nexus"),
+    (str(root / "jarvis" / "ui" / "dynamicbar"), "jarvis/ui/dynamicbar"),
     (str(root / "config" / "neo.ico"), "config"),
     (str(root / "SOUL.md"), "."),
+    (str(root / "CAPABILITIES.md"), "."),
     (str(root / "plugins"), "plugins"),
 ]
 vosk_model = root / "models" / "vosk-model-small-en-us-0.15"

@@ -267,6 +267,56 @@ class LiveConnectTimeoutTests(unittest.TestCase):
 
 
 class OfflineSpeechTests(unittest.TestCase):
+    def test_webengine_compatibility_workaround_is_windows_only(self):
+        import os
+        import main
+
+        with patch.dict(os.environ, {}, clear=True), \
+                patch("main._platform.system", return_value="Windows"):
+            main._configure_webengine_compatibility()
+            self.assertEqual(os.environ.get("QTWEBENGINE_DISABLE_SANDBOX"), "1")
+
+        with patch.dict(os.environ, {}, clear=True), \
+                patch("main._platform.system", return_value="Linux"):
+            main._configure_webengine_compatibility()
+            self.assertNotIn("QTWEBENGINE_DISABLE_SANDBOX", os.environ)
+
+    def test_ollama_voice_fallback_runs_only_when_connectivity_is_offline(self):
+        from main import JarvisLive
+
+        host = object.__new__(JarvisLive)
+        host.ui = Mock()
+        host.ui._win.api.chat._monitor.online.return_value = True
+
+        with patch.object(host, "_speak_local") as speak, \
+                patch("core.local_fallback.is_available") as available:
+            self.assertFalse(host._try_local_fallback("hello"))
+
+        available.assert_not_called()
+        speak.assert_not_called()
+
+    def test_connectivity_unknown_fails_closed_for_ollama_voice_fallback(self):
+        from main import JarvisLive
+
+        host = object.__new__(JarvisLive)
+        host.ui = Mock()
+        host.ui._win.api.chat._monitor.online.side_effect = OSError("probe failed")
+
+        self.assertTrue(host._cloud_is_online())
+
+    def test_offline_voice_fallback_is_allowed_when_monitor_confirms_offline(self):
+        from main import JarvisLive
+
+        host = object.__new__(JarvisLive)
+        host.ui = Mock()
+        host.ui._win.api.chat._monitor.online.return_value = False
+        host._speak_local = Mock()
+
+        with patch("main.threading.Thread") as worker:
+            self.assertTrue(host._try_local_fallback("hello"))
+
+        worker.assert_called_once()
+
     def test_offline_command_gets_a_spoken_acknowledgement_when_no_model_is_up(self):
         from main import JarvisLive
 

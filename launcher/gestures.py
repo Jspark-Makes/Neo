@@ -75,6 +75,7 @@ class _GestureWorker(QThread):
                 return
             capture.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
             capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
+            capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             self.status.emit("active")
             last_kind = None
             candidate_kind = None
@@ -89,6 +90,7 @@ class _GestureWorker(QThread):
                     self.status.emit("Camera stream ended.")
                     break
                 frame = cv2.resize(frame, (320, 240), interpolation=cv2.INTER_AREA)
+                frame = cv2.flip(frame, 1)
                 result = hands.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
                 now = time.monotonic()
                 if not result.multi_hand_landmarks:
@@ -109,9 +111,12 @@ class _GestureWorker(QThread):
                 stable_kind = kind if candidate_frames >= 2 else None
                 cursor_point = smooth_point(cursor_point, (points[8][0], points[8][1]))
                 center = points[9][0]
-                if swipe_anchor_x is None or now - swipe_anchor_time > .60:
+                if kind != "open_palm":
+                    swipe_anchor_x = None
+                elif swipe_anchor_x is None or now - swipe_anchor_time > .60:
                     swipe_anchor_x, swipe_anchor_time = center, now
-                swipe = swipe_direction(swipe_anchor_x, center, now - swipe_anchor_time)
+                swipe = (swipe_direction(swipe_anchor_x, center, now - swipe_anchor_time)
+                         if kind == "open_palm" and swipe_anchor_x is not None else None)
                 if swipe and now - last_emit > .7:
                     self.gesture.emit(swipe, *cursor_point)
                     last_emit = now
@@ -147,8 +152,8 @@ class GestureAdapter(QObject):
     statusChanged = Signal(str)
     gestureDetected = Signal(str, float, float)
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
         self.worker: _GestureWorker | None = None
         self.active = False
         self.starting = False
@@ -188,6 +193,7 @@ class GestureAdapter(QObject):
             self.active = False
             self.starting = False
             self.stopping = False
+            status = self.last_error or status
         elif status.startswith(("Camera", "Gesture tracking stopped")):
             self.last_error = status
             self.active = False

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from core import diagnostics
@@ -17,10 +18,12 @@ class SafetyTests(unittest.TestCase):
     def test_clean_checkout_runtime_folders_are_not_fatal(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for relative in ("config", "web_ui", "plugins"):
-                (root / relative).mkdir()
-            for relative in ("main.py", "jarvis/ui/nexus/window.py",
-                             "jarvis/ui/nexus/index.html", "launch_jarvis.cmd"):
+            for relative in ("config", "plugins", "jarvis/ui/dynamicbar"):
+                (root / relative).mkdir(parents=True)
+            for relative in ("main.py", "jarvis/ui/dynamicbar/window.py",
+                             "jarvis/ui/dynamicbar/dashboard.html",
+                             "jarvis/ui/dynamicbar/companion.html",
+                             "jarvis/ui/dynamicbar/neo-bridge.js", "launch_jarvis.cmd"):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
@@ -85,6 +88,39 @@ class AutostartVbsTests(unittest.TestCase):
                       "VBScript needs doubled quotes around the command path")
         self.assertIn("wrapper.name", src,
                       "the generated command must name the wrapper")
+
+
+class PackagedAutostartTests(unittest.TestCase):
+    def test_frozen_windows_startup_launches_installed_executable(self) -> None:
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from core import autostart
+
+        with patch.object(autostart, "_IS_WINDOWS", True), \
+                patch.object(autostart.sys, "frozen", True, create=True), \
+                patch.object(autostart.sys, "executable",
+                             r"C:\Program Files\Neo\Neo.exe"), \
+                patch.object(autostart, "_ps_run", return_value=SimpleNamespace(
+                    returncode=0, stdout="OK", stderr="")) as run, \
+                patch.object(autostart, "is_enabled", return_value=True), \
+                patch.object(autostart, "_write_windows_wrapper") as wrapper:
+            result = autostart._enable_windows()
+
+        command = run.call_args.args[0]
+        self.assertTrue(result.ok)
+        self.assertTrue(result.enabled)
+        self.assertIn("-Execute 'C:\\Program Files\\Neo\\Neo.exe'", command)
+        self.assertIn("-WorkingDirectory 'C:\\Program Files\\Neo'", command)
+        self.assertIn("-AtLogOn", command)
+        wrapper.assert_not_called()
+
+    def test_installer_registers_startup_before_optional_launch(self) -> None:
+        source = (Path(__file__).resolve().parent.parent /
+                  "packaging" / "JARVIS.iss").read_text(encoding="utf-8")
+        register = source.index('Parameters: "--enable-autostart"')
+        launch = source.index('Description: "Launch Neo"')
+        self.assertLess(register, launch)
+        self.assertIn("Flags: runhidden waituntilterminated", source[register:launch])
 
     def test_vbs_file_on_disk_compiles_if_present(self) -> None:
         import subprocess

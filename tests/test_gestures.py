@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from PySide6.QtCore import QObject
 
 from launcher.gestures import (
     GestureAdapter, classify_landmarks, smooth_point, swipe_direction,
@@ -15,6 +16,11 @@ def hand_points() -> list[tuple[float, float]]:
 
 
 class GestureClassificationTests(unittest.TestCase):
+    def test_adapter_accepts_a_qt_parent(self):
+        parent = QObject()
+        adapter = GestureAdapter(parent)
+        self.assertIs(adapter.parent(), parent)
+
     def test_pointer_smoothing_dampens_jitter_without_sticking(self):
         self.assertEqual(smooth_point(None, (0.2, 0.4)), (0.2, 0.4))
         actual = smooth_point((0.2, 0.4), (0.8, 0.4))
