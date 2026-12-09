@@ -11,7 +11,7 @@ from typing import Callable, Optional
 
 from PySide6.QtCore import (QObject, QPoint, QRect, QSettings, Qt, QTimer, Signal,
                             Slot, QUrl, QPropertyAnimation, QEasingCurve)
-from PySide6.QtGui import (QAction, QIcon, QDrag, QDesktopServices, QGuiApplication,
+from PySide6.QtGui import (QAction, QIcon, QDrag, QDesktopServices, QGuiApplication, QCursor, QColor,
                            QImageReader)
 from PySide6.QtCore import QMimeData, QBuffer, QIODevice, QSize
 from PySide6.QtWidgets import (QApplication, QMainWindow, QMenu, QMessageBox,
@@ -152,6 +152,8 @@ class Bridge(QObject):
                 h._win.request_exit()
             elif method == "ui.top":
                 self.window.set_always_on_top(bool(data.get("enabled")))
+            elif method == "ui.top.get":
+                return {"ok": True, "enabled": bool(self.window._always_on_top)}
             elif method == "ui.appearance.get":
                 return {"ok": True, **h._win.appearance_settings()}
             elif method == "ui.appearance.set":
@@ -159,7 +161,7 @@ class Bridge(QObject):
             elif method == "ui.reset":
                 h._win.reset_position()
             elif method == "ui.gesture":
-                h._win.set_gestures(bool(data.get("enabled")))
+                return h._win.set_gestures(bool(data.get("enabled")))
             elif method == "ui.tray.action":
                 return h._win.tray_action(int(data.get("index", -1)),
                                           str(data.get("action") or ""))
@@ -274,7 +276,7 @@ class DynamicBarWindow(QMainWindow):
         self.view = DropView(self)
         self.view.itemsDropped.connect(self._add_tray_items)
         self.view.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.view.page().setBackgroundColor(Qt.GlobalColor.transparent)
+        self.view.page().setBackgroundColor(QColor(Qt.GlobalColor.transparent))
         self.view.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
         self.view.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
         self.setCentralWidget(self.view)
@@ -490,23 +492,49 @@ class DynamicBarWindow(QMainWindow):
     def move_by_drag(self, x: int, y: int) -> None:
         self.move(int(x), int(y))
 
-    def set_gestures(self, enabled: bool) -> None:
+    def _gesture_status(self, state: str, message: str = "") -> None:
+        payload = {"state": state, "message": message or state}
+        if self.host and hasattr(self.host, "_broadcast"):
+            self.host._broadcast("gesture.status", payload)
+        else:
+            self._push("gesture.status", payload)
+
+    def _gesture_detected(self, kind: str, x: float, y: float) -> None:
+        if self.host and hasattr(self.host, "handle_gesture"):
+            self.host.handle_gesture(kind, x, y)
+        else:
+            self._push("gesture.detected", {"gesture": kind, "x": x, "y": y})
+
+    def set_gestures(self, enabled: bool) -> dict:
         if enabled:
             if self._gesture_adapter is None:
                 from launcher.gestures import GestureAdapter
                 self._gesture_adapter = GestureAdapter(self)
                 self._gesture_adapter.statusChanged.connect(
-                    lambda state: self._push("gesture.status", {"state": state}))
+                    lambda state: self._gesture_status(
+                        "active" if state == "active" else
+                        "off" if state == "stopped" else
+                        "error" if state.startswith(("Camera", "Gesture tracking stopped")) else state,
+                        state))
                 self._gesture_adapter.gestureDetected.connect(
-                    lambda kind, x, y: self._push("gesture.detected", {
-                        "gesture": kind, "x": x, "y": y}))
+                    self._gesture_detected)
             ok, message = self._gesture_adapter.start()
-            self._push("gesture.status", {"state": message if ok else "unavailable",
-                                          "message": message})
+            state = "starting" if ok else "error"
+            self._gesture_status(state, message)
+            return {"ok": ok, "state": state, "message": message}
         elif self._gesture_adapter is not None:
+            was_running = bool(self._gesture_adapter.worker and
+                               self._gesture_adapter.worker.isRunning())
             self._gesture_adapter.stop()
+            state = "stopping" if was_running else "off"
+            self._gesture_status(state, "Stopping gesture tracking." if was_running
+                                 else "Gesture tracking is off.")
         else:
-            self._push("gesture.status", {"state": "off"})
+            state = "off"
+            self._gesture_status(state, "Gesture tracking is off.")
+        return {"ok": True, "state": state,
+                "message": "Gesture tracking disabled." if state == "off" else
+                           "Stopping gesture tracking."}
 
     def _add_tray_items(self, items: list[str]) -> None:
         added = 0
@@ -746,6 +774,30 @@ class DynamicBarUI:
             return
         for window in tuple(self._windows):
             window._push(kind, data)
+
+    def handle_gesture(self, kind: str, x: float, y: float) -> None:
+        self._broadcast("gesture.detected", {"gesture": kind, "x": x, "y": y})
+        try:
+            if kind == "point":
+                screen = QApplication.primaryScreen()
+                if screen:
+                    area = screen.availableGeometry()
+                    px = area.left() + round(max(0.0, min(1.0, x)) * (area.width() - 1))
+                    py = area.top() + round(max(0.0, min(1.0, y)) * (area.height() - 1))
+                    QCursor.setPos(px, py)
+            elif kind == "pinch":
+                import pyautogui
+                pyautogui.click()
+            elif kind == "open_palm":
+                self._win.resize_for_expansion(True)
+                self._win.raise_()
+            elif kind == "closed_hand":
+                self._win.resize_for_expansion(False)
+            elif kind in {"thumbs_up", "swipe_left", "swipe_right"}:
+                self._broadcast("gesture.action", {"gesture": kind})
+        except Exception as exc:
+            self._broadcast("gesture.status", {
+                "state": "error", "message": f"Gesture action failed: {exc}"})
 
     def open_dashboard(self) -> None:
         self.dashboard.showNormal()

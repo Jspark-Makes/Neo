@@ -62,7 +62,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .m{display:grid;grid-template-columns:64px 1fr 44px;align-items:center;gap:10px;font-size:13px;color:var(--mu);padding:4px 0}.m svg{width:100%;height:30px}.m b{color:var(--tx);text-align:right;font-weight:600}
 .cam{height:70px;border-radius:16px;border:1px dashed var(--edge);display:grid;place-items:center;color:var(--mu);font-size:12.5px;text-align:center;margin-top:6px}.cam.on{border:1px solid var(--ok);color:var(--ok)}
 .foot{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-top:1px solid var(--edge);color:var(--mu);font-size:12.5px;flex-wrap:wrap}
-.foot button{padding:4px 9px;border-radius:10px;color:var(--mu)}.foot button:hover{color:var(--tx);background:var(--panel)}
+.foot button{padding:5px 10px;border-radius:10px;color:var(--mu)}.foot button:hover{color:var(--tx);background:var(--panel)}.foot #dashboard{color:var(--cy);border:1px solid var(--edge);background:linear-gradient(135deg,rgba(77,228,255,.1),rgba(58,109,255,.12));font-weight:600}
 #toast{position:fixed;bottom:calc(64px + env(safe-area-inset-bottom,0px));left:50%;transform:translate(-50%,14px);background:var(--panel);border:1px solid var(--edge);padding:9px 18px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;font-size:14px;z-index:30}#toast.on{opacity:1;transform:translate(-50%,0)}
 /* NEO mark */
 .nm{display:block;overflow:visible}.nm g,.nm circle{transform-box:fill-box;transform-origin:center}
@@ -103,7 +103,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 
       <div id="sv"></div>
     </div>
-    <div class="foot"><span>NEO by JSPARKS</span><span><button id="pin">Always on top: on</button><button id="reset">Reset position</button><button id="hide">Hide to tray</button><button id="quit">Exit</button></span></div>
+    <div class="foot"><span>NEO by JSPARKS</span><span><button id="dashboard" title="Open the full NEO dashboard">Dashboard</button><button id="pin">Always on top: on</button><button id="reset">Reset position</button><button id="hide">Hide to tray</button><button id="quit">Exit</button></span></div>
   </div></div>
 </div>
 <div id="toast" role="status"></div>

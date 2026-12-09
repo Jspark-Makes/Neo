@@ -65,6 +65,7 @@ datas += [
     (str(root / "jarvis" / "ui" / "dynamicbar"), "jarvis/ui/dynamicbar"),
     (str(root / "config" / "neo.ico"), "config"),
     (str(root / "SOUL.md"), "."),
+    (str(root / "CAPABILITIES.md"), "."),
     (str(root / "plugins"), "plugins"),
 ]
 vosk_model = root / "models" / "vosk-model-small-en-us-0.15"

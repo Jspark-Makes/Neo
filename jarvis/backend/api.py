@@ -891,8 +891,9 @@ class _Flights:
             # of dicts, so the panel would have shown junk forever.
             data = payload if isinstance(payload, dict) else {}
             planes = [p for p in (data.get("aircraft") or []) if isinstance(p, dict)]
+            self.last_error = str(data.get("error") or "") or None
             self.last_count = int(data.get("count") or len(planes))
-            self.last_ts = time.time()
+            self.last_ts = float(data.get("updated_at") or self.last_ts or time.time())
             # push(event_type, data) - TWO arguments. This used to pass a single
             # {"type": ..., "data": ...} dict, so every aircraft update raised
             # "push() missing 1 required positional argument: 'data'" and the
@@ -903,6 +904,7 @@ class _Flights:
                 "running": True, "count": self.last_count, "ts": self.last_ts,
                 "total_seen": data.get("total_seen"),
                 "updated_at": data.get("updated_at"),
+                "error": self.last_error,
                 "caption": data.get("caption"),
                 "aircraft": planes[:900],
             })
@@ -931,6 +933,11 @@ class _Flights:
                     self._feed.stop()
             finally:
                 self._feed = None
+                self.last_count = 0
+                self.last_ts = 0.0
+                self.last_error = None
+                self._push("flights", {"running": False, "count": 0,
+                                        "aircraft": [], "error": None})
         if err:
             # Only call it a credential problem when it actually is one. The old
             # message blamed .env for every failure, including a TypeError from
@@ -951,12 +958,23 @@ class _Flights:
             "count": self.last_count,
             "ts": self.last_ts,
             "error": self.last_error,
+            "aircraft": [],
         }
         if self._feed:
             try:
-                s["caption"] = self._feed.caption()
+                snapshot = self._feed.snapshot()
+                s.update({"count": snapshot.get("count", self.last_count),
+                          "ts": snapshot.get("updated_at") or self.last_ts,
+                          "error": snapshot.get("error"),
+                          "aircraft": snapshot.get("aircraft", []),
+                          "caption": snapshot.get("caption")})
             except Exception:
                 pass
+        try:
+            from core.features.flight.opensky import configured
+            s["configured"] = configured()
+        except Exception:
+            s["configured"] = False
         return s
 
 
@@ -1692,6 +1710,11 @@ class DesktopAPI:
         if method == "status":
             return self._status()
         if method == "chat.send":
+            text = str((payload or {}).get("text") or "").strip()
+            if re.fullmatch(r"(?i)(?:(?:hey\s+)?neo[, ]*\s*)?(?:open|show|bring up|go to)\s+(?:(?:the|my|main)\s+)?(?:neo\s+)?dashboard[.! ]*", text):
+                if self._push:
+                    self._push("ui.dashboard.open", {})
+                return {"ok": True, "reply": "Opening the NEO dashboard."}
             return self.chat.send(payload)
         if method == "chat.stop":
             return self.chat.stop()
@@ -1816,7 +1839,12 @@ class DesktopAPI:
                     raise RuntimeError("I didn't catch any speech. Try again and speak a little closer to the microphone.")
                 if self._push:
                     self._push("voice.local.transcript", {"text": transcript})
-                answer = self.chat.send({"text": transcript, "local_only": True})
+                if re.fullmatch(r"(?i)(?:(?:hey\s+)?neo[, ]*\s*)?(?:open|show|bring up|go to)\s+(?:(?:the|my|main)\s+)?(?:neo\s+)?dashboard[.! ]*", transcript.strip()):
+                    if self._push:
+                        self._push("ui.dashboard.open", {})
+                    answer = {"ok": True, "reply": "Opening the NEO dashboard."}
+                else:
+                    answer = self.chat.send({"text": transcript, "local_only": True})
                 if not answer.get("ok"):
                     error = answer.get("error") or "Local Ollama could not answer."
                     if self._push:

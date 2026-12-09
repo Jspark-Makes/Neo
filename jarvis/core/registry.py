@@ -16,6 +16,7 @@ THE PROBLEM THIS SOLVES
     them:
 
         Planned      not started, or a stub — never surfaced to the model
+        Not implemented  explicitly unavailable in this build
         Partial      works, but misses part of the spec (the gap is in Notes)
         Implemented  code exists and is wired into dispatch
         Connected    reaches a real service/device; needs credentials or hardware
@@ -47,10 +48,14 @@ from typing import Iterable
 
 # ── Vocabulary ──────────────────────────────────────────────────────────────
 
-STATUSES: tuple[str, ...] = ("Planned", "Partial", "Implemented", "Connected", "Tested")
+STATUSES: tuple[str, ...] = (
+    "Not implemented", "Planned", "Partial", "Implemented", "Connected", "Tested"
+)
 
 # Worst first: the panel's default order puts the gaps at the top.
-DISPLAY_ORDER: tuple[str, ...] = ("Planned", "Partial", "Implemented", "Connected", "Tested")
+DISPLAY_ORDER: tuple[str, ...] = (
+    "Not implemented", "Planned", "Partial", "Implemented", "Connected", "Tested"
+)
 
 # A status a user can rely on today. `Connected` counts: the code works and
 # reaches a real service, it simply needs a credential to prove it.

@@ -69,7 +69,21 @@ from this feed.
 
 ---
 
-## How the live layer works
+## NEO dashboard live map
+
+Open **Flights** in the NEO dashboard and choose **Start live map**. The view
+draws OpenSky positions on a lightweight schematic map and refreshes from the
+existing `FlightFeed`; it does not start a second tracker or use guessed
+positions. The connection state, last update time, aircraft list and service
+errors appear in the same panel. When the feed is stopped, aircraft markers
+are cleared.
+
+If the panel says credentials are missing, set the OpenSky client credentials
+below and restart NEO. If credentials are configured but the panel reports a
+network or authentication error, resolve that connection issue; the map will
+not claim live positions until OpenSky confirms them.
+
+## Legacy globe layer
 
 1. **Toggle "Live aircraft"** on the globe panel. The page sends
    `toggleAircraft` to Python; the page itself never polls the network.

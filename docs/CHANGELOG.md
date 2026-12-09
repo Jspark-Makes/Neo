@@ -1,5 +1,11 @@
 # JARVIS Changelog
 
+## 2026-12-09 — 0.1.23-beta
+
+- Add a dashboard launch action to the floating companion and typed or local-voice commands.
+- Improve live flight-map state, gesture startup feedback, plugin/settings visibility and voice fallback handling.
+- Keep the local OpenWA credential file out of future repository snapshots.
+
 ## 2026-12-01 — 0.1.22-beta
 
 - Restore the Gemini microphone after offline push-to-talk finishes or fails.

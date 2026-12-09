@@ -1,5 +1,6 @@
 # ── Secrets — never commit ───────────────────────────────────────────────
 config/api_keys.json
+config/openwa.json
 config/release.json
 config/update.json
 config/api_keys.*.json
