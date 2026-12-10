@@ -34,7 +34,9 @@ jobs:
         working-directory: neo-mobile
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug
+          # The vendored phone source does not include Mika's repository-only eval/docs trees.
+          # Skip repoTest (which reads those upstream paths); still run JVM/app tests and package the APK.
+          ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug -x :core:repoTest
       - uses: actions/upload-artifact@v4
         with:
           name: neo-phone-debug
