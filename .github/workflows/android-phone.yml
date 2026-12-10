@@ -32,7 +32,9 @@ jobs:
         run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - name: Run core and app tests, then build NEO debug APK
         working-directory: neo-mobile
-        run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: neo-phone-debug
