@@ -1,0 +1,31 @@
+name: NEO Phone bug report
+description: Report a NEO Phone problem or crash
+title: "[NEO Phone] "
+labels: ["phone-app"]
+body:
+  - type: input
+    id: neo-version
+    attributes:
+      label: NEO version and build
+      placeholder: 0.1.0-beta (build hash)
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Phone model
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Android version
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Do not include passwords, API keys, private messages, or screenshots with personal information.
+    validations:
+      required: true

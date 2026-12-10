@@ -3,6 +3,8 @@
 
 [NEO website](https://jspark-makes.github.io/Neo/) · [Windows releases](https://github.com/Jspark-Makes/Neo/releases)
 
+**Android phone app (Beta):** see the [NEO Phone setup and feature guide](NEO_MOBILE.md). NEO Phone is a separate app inspired by Mika's feature range, with NEO branding and its own setup. It can run without the Windows app; direct PC pairing is not available yet.
+
 A real-time voice AI that can hear, see, understand, and control your computer — on any OS. Supports Windows, macOS, and Linux. Built on the Gemini Live API for native audio streaming, delivering zero subscriptions and total digital autonomy.
 
 ---
