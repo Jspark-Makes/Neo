@@ -196,9 +196,9 @@ fun palette(dark: Boolean, accent: ThemeAccent): MikaColors {
 fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
     ThemeAccent.Blue -> (if (dark) DarkColors else LightColors).let { it.accent to it.onAccent }
     ThemeAccent.Indigo -> Color(if (dark) 0xFF7D7AFF else 0xFF5856D6) to Color.White
-    ThemeAccent.Purple -> Color(if (dark) 0xFFBF5AF2 else 0xFF9B3FD9) to Color.White
-    ThemeAccent.Pink -> Color(if (dark) 0xFFFF4F80 else 0xFFE0306A) to Color.White
-    ThemeAccent.Teal -> Color(if (dark) 0xFF1E9E97 else 0xFF0A8F8A) to Color.White
+    ThemeAccent.Purple -> Color(if (dark) 0xFFA547D8 else 0xFF8730C8) to Color.White
+    ThemeAccent.Pink -> Color(if (dark) 0xFFE72F68 else 0xFFC32958) to Color.White
+    ThemeAccent.Teal -> Color(if (dark) 0xFF16827C else 0xFF08776F) to Color.White
     // 深色下的石墨是浅灰,上面配深色字
     ThemeAccent.Graphite -> if (dark) Color(0xFFE5E5EA) to Color(0xFF1C1C1E) else Color(0xFF3A3A3C) to Color.White
 }
