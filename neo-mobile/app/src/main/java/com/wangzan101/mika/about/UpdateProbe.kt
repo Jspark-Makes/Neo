@@ -59,7 +59,7 @@ internal object UpdateProbe {
                 throw e
             } catch (_: Exception) {
                 null
-            }?.takeIf { it.apkUrl != null }?.let { return it }
+            }?.let { return it }
         }
         // 直连时 API 已经给了明确回应(比如限流 403):GitHub 是通的,这次就是没查到,不再多打一次网页。
         // 镜像的 403 通常只是「不代理 API」,还要试发布页。
@@ -83,7 +83,7 @@ internal object UpdateProbe {
             null
         }
         val assets = assetsPage?.takeIf(String::isNotBlank)?.let { parseAssets(it, tag, base) }
-        return Releases.fromPage(tag, assets, deviceAbis, base).takeIf { it.apkUrl != null }
+        return Releases.fromPage(tag, assets, deviceAbis, base)
     }
 
     private val testClient by lazy { UpdateChecker.defaultClient() }
