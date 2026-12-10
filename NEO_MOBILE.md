@@ -1,6 +1,6 @@
 # NEO Phone (Beta)
 
-NEO Phone is a separate Android companion inspired by the breadth of phone-agent features in Mika. It uses NEO branding and is developed as an independent phone app; it does not replace the Windows NEO desktop app.
+NEO Phone is the Android companion for NEO, developed as a separate app from the Windows desktop version. It uses NEO branding and its own setup.
 
 ## What it can do
 

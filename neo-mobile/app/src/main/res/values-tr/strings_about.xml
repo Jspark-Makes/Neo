@@ -102,11 +102,11 @@
     <string name="about_mirrors_testing">Test ediliyor…</string>
     <string name="about_mirrors_test_ok">Güncelleme denetimleri için çalışıyor.</string>
     <string name="about_mirrors_test_fail">Güncelleme denetimleri bu yansıyı kullanamıyor. İndirmeler yine de çalışabilir.</string>
-    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) ve talloc (LGPL-3.0-or-later), Mika paketinde ayrı programlar olarak dağıtılır; Mika bunlara bağlanmaz. Tam kaynak kodları, Mika’nın yamaları ve derleme betikleri her sürüm için Mika’nın yayın sayfasında mika-&lt;sürüm&gt;-gpl-sources.tar.gz adıyla bulunur. Kaynak deposundaki tools/sandbox/ klasöründe de kaynak adresleri, sağlama değerleri, yamalar ve derleme betikleri vardır; kendiniz yeniden derleyebilirsiniz.</string>
-    <string name="licenses_runtime_note">Python, Node ve diğer programları çalıştıran sistem Mika paketinde dağıtılır. Alpine Linux %1$s tabanlıdır; paketleri ve lisansları aşağıda tek tek listelenir. GPL, LGPL ve MPL paketlerinin kaynakları (Alpine derleme tarifleri ve özgün kaynaklar) da mika-&lt;sürüm&gt;-gpl-sources.tar.gz içindedir.</string>
+    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) ve talloc (LGPL-3.0-or-later), NEO paketinde ayrı programlar olarak dağıtılır; NEO bunlara bağlanmaz. Tam kaynak kodları, NEO’nın yamaları ve derleme betikleri her sürüm için NEO’nın yayın sayfasında mika-&lt;sürüm&gt;-gpl-sources.tar.gz adıyla bulunur. Kaynak deposundaki tools/sandbox/ klasöründe de kaynak adresleri, sağlama değerleri, yamalar ve derleme betikleri vardır; kendiniz yeniden derleyebilirsiniz.</string>
+    <string name="licenses_runtime_note">Python, Node ve diğer programları çalıştıran sistem NEO paketinde dağıtılır. Alpine Linux %1$s tabanlıdır; paketleri ve lisansları aşağıda tek tek listelenir. GPL, LGPL ve MPL paketlerinin kaynakları (Alpine derleme tarifleri ve özgün kaynaklar) da mika-&lt;sürüm&gt;-gpl-sources.tar.gz içindedir.</string>
     <string name="licenses_alpine_license">Her paketin kendi lisansı</string>
     <string name="licenses_note_version">Sürüm %1$s. %2$s</string>
-    <string name="licenses_note_mika">Mika’nın kendisi; çalışma ortamı başlatıcısı, içindeki mika komutu ve beceri betikleri dahil. Lisansın tam metni bu sayfanın en üstündedir.</string>
+    <string name="licenses_note_neo">NEO’nın kendisi; çalışma ortamı başlatıcısı, içindeki mika komutu ve beceri betikleri dahil. Lisansın tam metni bu sayfanın en üstündedir.</string>
     <string name="licenses_note_proot">Python, Node ve diğer programları çalıştıran ortam, sürüm %1$s, bir yamayla (PRoot çıkınca tüm alt süreçler sonlanır). %2$s</string>
     <string name="licenses_note_talloc">Sürüm %1$s, değiştirilmeden PRoot programına statik olarak bağlanmıştır. tools/sandbox/ içindeki kaynak ve betiklerle yeniden bağlanabilir.</string>
     <string name="licenses_note_commons_compress">İlk açılışta yerleşik çalışma ortamını açar. %1$s</string>

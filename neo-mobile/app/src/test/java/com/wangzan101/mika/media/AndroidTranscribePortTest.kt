@@ -134,7 +134,7 @@ class AndroidTranscribePortTest {
                 override fun activeApiKey(id: String): String? = keys.firstOrNull()
                 override fun hasKey(id: String): Boolean = true
                 override fun keyRevision(id: String): Long = 0L
-                override fun headers(provider: Provider): Map<String, String> = mapOf("User-Agent" to "Mika/test")
+                override fun headers(provider: Provider): Map<String, String> = mapOf("User-Agent" to "NEO/test")
                 override fun keyCount(id: String): Int = keys.size
                 override fun rejectKey(id: String, key: String, status: Int, retryAfterMs: Long?) { keys.remove(key) }
             }

@@ -70,5 +70,8 @@ desktop.ini
 *.bak
 logs/
 feedback/
+# Android prompt resources are application source, not local feedback logs.
+!neo-mobile/core/src/main/resources/prompts/feedback/
+!neo-mobile/core/src/main/resources/prompts/feedback/*.md
 generated_docs/
 jarvis.lock

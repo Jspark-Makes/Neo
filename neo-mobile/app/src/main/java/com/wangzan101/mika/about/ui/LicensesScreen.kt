@@ -49,7 +49,7 @@ object Licenses {
     private const val ASF_2002 = "Copyright 2002-2025 The Apache Software Foundation."
 
     val ENTRIES: List<Entry> get() = listOf(
-        Entry("NEO", "Apache-2.0", tr(R.string.licenses_note_mika)),
+        Entry("NEO", "Apache-2.0", tr(R.string.licenses_note_neo)),
         Entry("PRoot", "GPL-2.0-or-later", tr(R.string.licenses_note_proot, "5.4.0", GPL_SOURCE_OFFER)),
         Entry("talloc", "LGPL-3.0-or-later", tr(R.string.licenses_note_talloc, "2.4.3")),
         Entry("Apache Commons Compress", "Apache-2.0", tr(R.string.licenses_note_commons_compress, ASF_2002)),

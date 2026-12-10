@@ -153,7 +153,8 @@ tasks.test {
     // 循环场景的消息序列金样;-PupdateSnapshots 时重新生成(见 LoopSnapshot)
     systemProperty("mika.snapshotDir", file("src/test/resources/loop-snapshots").absolutePath)
     // 提示词表面(系统提示词、工具定义、反馈文字)的金样;同样用 -PupdateSnapshots 重新生成(见 PromptSurface)
-    systemProperty("mika.promptSurfaceDir", file("src/test/resources/prompt-surface").absolutePath)
+    systemProperty("mika.promptSurfaceDir", providers.gradleProperty("promptSurfaceDir")
+        .getOrElse(file("src/test/resources/prompt-surface").absolutePath))
     val updateSnapshots = project.hasProperty("updateSnapshots")
     inputs.property("updateSnapshots", updateSnapshots)
     if (updateSnapshots) {

@@ -40,6 +40,9 @@ jobs:
           name: neo-phone-debug
           path: neo-mobile/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Run NEO core tests
+        working-directory: neo-mobile
+        run: ./gradlew --no-daemon :core:test -x :core:repoTest
       - name: Run app unit tests
         working-directory: neo-mobile
         run: ./gradlew --no-daemon :app:testDebugUnitTest

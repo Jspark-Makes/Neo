@@ -43,7 +43,7 @@ class SlackStoreAndChannelTest {
         botToken = "xoxb-test",
         appToken = "xapp-test",
         botUserId = "U_BOT",
-        botName = "Mika",
+        botName = "NEO",
         teamId = "T1",
         teamName = "Acme",
         ownerUserId = "U_OWNER",
@@ -214,8 +214,8 @@ class SlackStoreAndChannelTest {
             )
             server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"200.1"}"""))
             server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"200.2"}"""))
-            channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, "Mika is thinking…"))
-            channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, "Mika is thinking…"))
+            channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, "NEO is thinking…"))
+            channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, "NEO is thinking…"))
             server.takeRequest(); server.takeRequest()
 
             server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"200.3"}"""))

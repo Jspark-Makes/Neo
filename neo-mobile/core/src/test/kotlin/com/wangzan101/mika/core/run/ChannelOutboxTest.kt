@@ -125,7 +125,7 @@ class ChannelOutboxTest {
             override suspend fun cancelAsk(threadId: String) = Unit
             override suspend fun paused(peer: ChannelPeer, messageId: String) {
                 events += "paused:$messageId"
-                outbox.deliver(channel, peer, Delivery.Notice("paused:$messageId", peer.threadId, "Mika is paused"))
+                outbox.deliver(channel, peer, Delivery.Notice("paused:$messageId", peer.threadId, "NEO is paused"))
             }
         }, paused = PauseFlag { paused })
         gateway.start(channel)
@@ -133,7 +133,7 @@ class ChannelOutboxTest {
         channel.receive(ChannelInput.Text(peer, "m1", "order lunch"))
         // 确认收到:渠道不会把这条留着重交,恢复后也就不会自动开任务
         assertEquals(listOf("m1"), channel.acknowledged)
-        assertEquals(listOf<Delivery>(Delivery.Notice("paused:m1", "thread", "Mika is paused")), channel.sent)
+        assertEquals(listOf<Delivery>(Delivery.Notice("paused:m1", "thread", "NEO is paused")), channel.sent)
 
         paused = false
         channel.receive(ChannelInput.Text(peer, "m2", "check weather"))
