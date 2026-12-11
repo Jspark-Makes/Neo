@@ -265,7 +265,7 @@ class UpdateCheckerTest {
     }
 
     @Test
-    fun fallbackUniversalAndOfficialArchitectureMergeInBothOrders() = runTest {
+    fun fallbackReleasePageAndOfficialArchitectureMergeInBothOrders() = runTest {
         val mirror = UpdateMirror("m", "Mirror", server.url("/mirror/").toString())
         var officialAvailable = false
         var fallbackAvailable = true
@@ -289,7 +289,9 @@ class UpdateCheckerTest {
         val settings = MirrorSettings(enabled = true, mirrors = listOf(mirror))
         val c = checker(mirrors = settings, abis = listOf("arm64-v8a"))
         c.check(manual = true)
-        assertTrue(c.state.value.latest!!.apkUrl!!.endsWith("/NEO-v0.2.0.apk"))
+        assertEquals("0.2.0", c.state.value.latest?.version)
+        assertNull(c.state.value.latest?.apkUrl)
+        assertTrue(c.state.value.latest!!.pageUrl.endsWith("/tag/v0.2.0"))
 
         officialAvailable = true
         fallbackAvailable = false

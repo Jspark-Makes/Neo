@@ -158,7 +158,9 @@ class UpdateProbeTest {
             }
         }
         val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "NEO/test")
-        assertNull(found)
+        assertEquals("0.5.0", found?.version)
+        assertNull(found?.apkUrl)
+        assertEquals(found?.pageUrl, found?.downloadUrl)
     }
 
     @Test fun publishedAssetsWithoutACompatibleApkOnlyOfferTheReleasePage() = runTest {
@@ -172,7 +174,9 @@ class UpdateProbeTest {
                 }
             }
             val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, listOf("x86_64"), "NEO/test")
-            assertNull(found)
+            assertEquals("0.3.0", found?.version)
+            assertNull(found?.apkUrl)
+            assertEquals(found?.pageUrl, found?.downloadUrl)
         }
     }
 
